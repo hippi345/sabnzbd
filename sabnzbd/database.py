@@ -39,7 +39,7 @@ import sabnzbd.cfg
 from sabnzbd.constants import DB_HISTORY_NAME, STAGES, Status, PP_LOOKUP
 from sabnzbd.bpsmeter import this_week, this_month
 from sabnzbd.decorators import synchronized
-from sabnzbd.encoding import ubtou, utob
+from sabnzbd.encoding import ubtou, utob, utf8_sqlite_text
 from sabnzbd.misc import caller_name, opts_to_pp, to_units, bool_conv, match_str
 from sabnzbd.filesystem import remove_file, clip_path
 
@@ -818,6 +818,10 @@ def build_history_info(
     # Make sure we have the duplicate key
     nzo.set_duplicate_key()
 
+    # Paths can contain surrogate escapes from undecodable filesystem bytes (#2947)
+    storage_path = utf8_sqlite_text(clip_path(workdir_complete))
+    download_path = utf8_sqlite_text(clip_path(nzo.download_path))
+
     return (
         completed,
         nzo.final_name,
@@ -829,8 +833,8 @@ def build_history_info(
         nzo.url,
         nzo.status,
         nzo.nzo_id,
-        clip_path(workdir_complete),
-        clip_path(nzo.download_path),
+        storage_path,
+        download_path,
         script_output,
         script_line,
         download_time,

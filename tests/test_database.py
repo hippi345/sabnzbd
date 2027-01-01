@@ -30,7 +30,7 @@ import sabnzbd
 import sabnzbd.cfg
 import sabnzbd.database as db
 from sabnzbd.constants import Status
-from tests.testhelper import FakeHistoryDB
+from tests.testhelper import FakeHistoryDB, make_mock_nzo
 
 
 @pytest.fixture
@@ -214,3 +214,21 @@ class TestHistoryDB:
             with caplog.at_level("INFO"):
                 history_db.add_history_db(mock.Mock(final_name="job"), "", 0, "", "")
         assert "Added job" not in caplog.text
+
+    def test_surrogate_code_points_in_history_paths(self, pool):
+        """Paths with UTF-16 surrogate escapes must be storable in SQLite (#2947)."""
+        surrogate_path = "/complete/\ud800broken"
+        nzo = make_mock_nzo(download_path=surrogate_path)
+        nzo.md5sum = ""
+        nzo.set_duplicate_key = mock.Mock()
+        with pool.connection() as history_db:
+            history_db.add_history_db(nzo, surrogate_path, 0, "", "")
+            history_db.execute(
+                "SELECT storage, path FROM history WHERE name = ?",
+                (nzo.final_name,),
+            )
+            storage, path = history_db.cursor.fetchone()
+        assert "\ud800" not in storage
+        assert "\ud800" not in path
+        assert storage
+        assert path

@@ -78,6 +78,11 @@ def xml_name(input_value) -> str:
     return ""
 
 
+def utf8_sqlite_text(text: str) -> str:
+    """Replace code points SQLite cannot store as UTF-8 (e.g. lone surrogates)."""
+    return text.encode("utf-8", errors="replace").decode("utf-8")
+
+
 def limit_encoded_length(inputstring: str, max_length: int) -> str:
     """Limit the length in bytes of a string, without leaving a part of a character at the end.
     Undecodable bytes in filenames (surrogate escapes) are kept and count as a single byte.
