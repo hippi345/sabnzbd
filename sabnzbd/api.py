@@ -693,7 +693,11 @@ def _api_addurl(name: str, kwargs: QueryParams) -> Response:
     if name:
         # Reporting a list of NZO's, for compatibility with other add-methods
         res, nzo_ids = sabnzbd.urlgrabber.add_url(name, pp, script, cat, priority, nzbname, password)
-        return report(kwargs, keyword="", data={"status": res is AddNzbFileResult.OK, "nzo_ids": nzo_ids})
+        return report(
+            kwargs,
+            keyword="",
+            data={"status": res is AddNzbFileResult.OK, "nzo_ids": nzo_ids, "result": res},
+        )
     else:
         logging.info("API-call addurl: no URLs received")
         return report(kwargs, _MSG_NO_VALUE)

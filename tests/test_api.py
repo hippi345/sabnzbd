@@ -161,6 +161,23 @@ class TestApiInternals:
             assert json.loads(run_api_handler(QueryParams(params)).body) == expected
         assert nzbqueue_mock.set_priority.mock_calls == ([mock.call(["one", "two"], 1)] if priority == "1" else [])
 
+    @pytest.mark.parametrize(
+        "result, nzo_ids, expected_result",
+        [
+            (AddNzbFileResult.OK, ["SABnzbd_nzo_1"], AddNzbFileResult.OK),
+            (AddNzbFileResult.ERROR, [], AddNzbFileResult.ERROR),
+            (AddNzbFileResult.NO_FILES_FOUND, [], AddNzbFileResult.NO_FILES_FOUND),
+        ],
+    )
+    def test_addurl_includes_result_code(self, result, nzo_ids, expected_result):
+        """Failed addurl calls expose why the NZB was not queued (#2863)."""
+        params = QueryParams({"mode": "addurl", "name": "http://127.0.0.1/test.nzb"})
+        with mock.patch.object(sabnzbd.urlgrabber, "add_url", return_value=(result, nzo_ids)):
+            body = json.loads(run_api_handler(params).body)
+        assert body["status"] is (result is AddNzbFileResult.OK)
+        assert body["nzo_ids"] == nzo_ids
+        assert body["result"] == expected_result
+
     def test_notifications(self):
         """Every service is tested with the settings in the request"""
         for service in ("prowl", "pushover", "pushbullet", "apprise", "nscript"):
